@@ -1,0 +1,154 @@
+menu "UART2UDP Bridge Configuration"
+
+    # WiFi Configuration
+    menu "WiFi Settings"
+        config ESP_MAXIMUM_RETRY
+            int "Maximum WiFi retry count"
+            default 5
+            help
+                Number of retries when connecting to WiFi AP before giving up.
+
+        config ESP_WIFI_SSID
+            string "WiFi SSID"
+            default "gdzhanghome"
+            help
+                SSID (network name) of the WiFi access point to connect to.
+
+        config ESP_WIFI_PASSWORD
+            string "WiFi Password"
+            default "gdzhang@xyzhang"
+            help
+                Password for the WiFi access point. Leave empty if the AP is open.
+    endmenu
+
+    # UART1 Configuration
+    menu "UART1 Settings"
+        config UART1_ENABLED
+            bool "Enable UART1"
+            default y
+            help
+                Enable UART1 functionality
+
+        if UART1_ENABLED
+            config UART1_BAUD_RATE
+                int "UART1 Baud Rate"
+                default 38400
+                help
+                    Baud rate for UART1 (e.g., 9600, 115200, 38400).
+
+            config UART1_TX_ENABLED
+                bool "Enable UART1 TX"
+                default y
+                help
+                    Enable UART1 transmit functionality
+
+            config UART1_TX_GPIO
+                int "UART1 TX GPIO Pin"
+                default 12
+                depends on UART1_TX_ENABLED
+                help
+                    GPIO pin for UART1 TX (transmit).
+
+            config UART1_RX_ENABLED
+                bool "Enable UART1 RX"
+                default y
+                help
+                    Enable UART1 receive functionality
+
+            config UART1_RX_GPIO
+                int "UART1 RX GPIO Pin"
+                default 10
+                depends on UART1_RX_ENABLED
+                help
+                    GPIO pin for UART1 RX (receive).
+
+            config UART1_UDP_SEND_PORT
+                int "UART1 UDP Send Port"
+                default 8080
+                depends on UART1_RX_ENABLED
+                help
+                    UDP port to send UART1 received data to.
+
+            config UART1_UDP_LISTEN_PORT
+                int "UART1 UDP Listen Port"
+                default 9090
+                depends on UART1_TX_ENABLED
+                help
+                    UDP port to listen for data to send via UART1.
+        endif
+    endmenu
+
+    # UART2 Configuration
+    menu "UART2 Settings"
+        config UART2_ENABLED
+            bool "Enable UART2"
+            default y
+            help
+                Enable UART2 functionality
+
+        if UART2_ENABLED
+            config UART2_BAUD_RATE
+                int "UART2 Baud Rate"
+                default 38400
+                help
+                    Baud rate for UART2 (e.g., 9600, 115200, 38400).
+
+            config UART2_TX_ENABLED
+                bool "Enable UART2 TX"
+                default y
+                help
+                    Enable UART2 transmit functionality
+
+            config UART2_TX_GPIO
+                int "UART2 TX GPIO Pin"
+                default 13
+                depends on UART2_TX_ENABLED
+                help
+                    GPIO pin for UART2 TX (transmit).
+
+            config UART2_RX_ENABLED
+                bool "Enable UART2 RX"
+                default y
+                help
+                    Enable UART2 receive functionality
+
+            config UART2_RX_GPIO
+                int "UART2 RX GPIO Pin"
+                default 11
+                depends on UART2_RX_ENABLED
+                help
+                    GPIO pin for UART2 RX (receive).
+
+            config UART2_UDP_SEND_PORT
+                int "UART2 UDP Send Port"
+                default 8081
+                depends on UART2_RX_ENABLED
+                help
+                    UDP port to send UART2 received data to.
+
+            config UART2_UDP_LISTEN_PORT
+                int "UART2 UDP Listen Port"
+                default 9091
+                depends on UART2_TX_ENABLED
+                help
+                    UDP port to listen for data to send via UART2.
+        endif
+    endmenu
+
+    # UDP Configuration
+    menu "UDP Settings"
+        config UDP_TARGET_IP
+            string "UDP Target IP Address"
+            default "192.168.0.45"
+            help
+                IP address to send UDP data to.
+    endmenu
+
+    # mDNS Configuration
+    menu "mDNS Settings"
+        config MDNS_HOSTNAME
+            string "mDNS Hostname"
+            default "esp32s3-uart2udp"
+    endmenu
+
+endmenu

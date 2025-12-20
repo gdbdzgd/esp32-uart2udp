@@ -1,12 +1,3 @@
-          - name: Espressif (ESP-IDF) Build Action
-uses: HareshPrajapati/esp_idf_build_action@V2
-with:
-  # Relative path under $GITHUB_WORKSPACE to place the repository
-  # path: # optional, default is 
-  # Version of ESP-IDF docker image to use
-  esp_idf_version: 5.5.1 # optional, default is latest
-  # ESP32 variant to build for
-  target: esp32s3 
-  # Command to run inside the docker container (default: builds the project)
-  # command  # optional, default is idf.py build
-          
+          - name: espressif idf build
+uses: sebastianPsm/esp-idf-ci-action@1
+

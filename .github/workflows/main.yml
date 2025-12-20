@@ -1,7 +1,7 @@
-- name: Espressif (ESP-IDF) Build Action
+ name: Espressif (ESP-IDF) Build Action
   # You may pin to the exact commit or the version.
   # uses: HareshPrajapati/esp_idf_build_action@8dd26710fe9ed102fbf94ca822fe3b113ea61216
-  uses: HareshPrajapati/esp_idf_build_action@V2
+  uses: gdbdzgd/esp_idf_build_action@V1
   with:
     # Relative path under $GITHUB_WORKSPACE to place the repository
     path: # optional, default is 

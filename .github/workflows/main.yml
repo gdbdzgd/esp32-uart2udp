@@ -1,35 +1,40 @@
-# This is a esp idf workflow to build ESP32 based project
-
 name: Build and Artifact the ESP-IDF Project
 
-# Controls when the action will run. 
 on:
-  # Triggers the workflow on tag create like v1.0, v2.0.0 and so on
   push:
     tags:
      - 'v*'
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "build"
   build:
-    # The type of runner that the job will run on
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
-      - name: Install ESP-IDF and Build project
+      - name: Build ESP-IDF Project
         uses: rmshub/esp-idf-action@v5
         with: 
-            esp_idf_version: v5.5.1
-            esp_idf_target: esp32s3
+          esp_idf_version: v5.5.1
+          esp_idf_target: esp32s3
 
-      - name: Archive build output artifacts
-        uses: actions/upload-artifact@v3
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
         with:
-          name: build
+          name: esp32s3-firmware-${{ github.ref_name }}
           path: |
             build/bootloader/bootloader.bin
             build/partition_table/partition-table.bin
             build/${{ github.event.repository.name }}.bin
+            
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v1
+        with:
+          name: Release ${{ github.ref_name }}
+          files: build/**/*.bin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

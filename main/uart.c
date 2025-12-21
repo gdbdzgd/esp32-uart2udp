@@ -9,21 +9,15 @@
 #include "config.h"
 
 // Message buffers for UART1
-#ifdef CONFIG_UART1_ENABLED
 extern MessageBufferHandle_t xMessageBufferRx1;   // UART1接收->UDP发送
 extern MessageBufferHandle_t xMessageBufferTx1;   // UDP接收->UART1发送
-#endif
 
 // Message buffers for UART2
-#ifdef CONFIG_UART2_ENABLED
 extern MessageBufferHandle_t xMessageBufferRx2;   // UART2接收->UDP发送
 extern MessageBufferHandle_t xMessageBufferTx2;   // UDP接收->UART2发送
-#endif
 
 extern size_t xItemSize;
 
-#ifdef CONFIG_UART1_ENABLED
-#ifdef CONFIG_UART1_TX_ENABLED
 void uart1_tx(void* pvParameters) {
     ESP_LOGI(pcTaskGetName(NULL), "UART1 TX started (GPIO%d)", CONFIG_UART1_TX_GPIO);
 
@@ -42,9 +36,7 @@ void uart1_tx(void* pvParameters) {
     }
     vTaskDelete(NULL);
 }
-#endif
 
-#ifdef CONFIG_UART1_RX_ENABLED
 void uart1_rx(void* pvParameters) {
     // 关键修复：如果 UART1 被禁用，直接退出任务
     if (!g_config.uart1_enabled || !g_config.uart1_rx_enabled) {
@@ -63,7 +55,7 @@ void uart1_rx(void* pvParameters) {
 
         if (received > 0) {
             error_count = 0;  // 成功时重置错误计数
-            ESP_LOGD("UART1-RX", "Received %d bytes", received);
+            ESP_LOGI("UART1-RX", "Received %d bytes", received);
             size_t sended = xMessageBufferSend(xMessageBufferRx1, buffer, received, 100);
             if (sended != received) {
                 ESP_LOGE("UART1-RX", "Buffer send failed (send=%d, received=%d)", sended, received);
@@ -85,12 +77,7 @@ void uart1_rx(void* pvParameters) {
     vTaskDelete(NULL);
 }
 
-#endif
 
-#endif
-
-#ifdef CONFIG_UART2_ENABLED
-#ifdef CONFIG_UART2_TX_ENABLED
 void uart2_tx(void* pvParameters) {
     ESP_LOGI(pcTaskGetName(NULL), "UART2 TX started (GPIO%d)", CONFIG_UART2_TX_GPIO);
 
@@ -109,8 +96,6 @@ void uart2_tx(void* pvParameters) {
     }
     vTaskDelete(NULL);
 }
-#endif
-#ifdef CONFIG_UART2_RX_ENABLED
 void uart2_rx(void* pvParameters) {
     if (!g_config.uart2_enabled || !g_config.uart2_rx_enabled) {
         ESP_LOGW(pcTaskGetName(NULL), "UART2 RX disabled, task exiting");
@@ -128,7 +113,7 @@ void uart2_rx(void* pvParameters) {
         
         if (received > 0) {
             error_count = 0;
-            ESP_LOGD("UART2-RX", "Received %d bytes", received);
+            ESP_LOGI("UART2-RX", "Received %d bytes", received);
             size_t sended = xMessageBufferSend(xMessageBufferRx2, buffer, received, 100);
             if (sended != received) {
                 ESP_LOGE("UART2-RX", "Buffer send failed (send=%d, received=%d)", sended, received);
@@ -148,5 +133,3 @@ void uart2_rx(void* pvParameters) {
     }
     vTaskDelete(NULL);
 }
-#endif
-#endif

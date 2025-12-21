@@ -12,46 +12,54 @@ void config_set_default(void) {
     memset(&g_config, 0, sizeof(g_config));
     
     // WiFi 默认 AP 模式
-    strcpy(g_config.wifi_mode, "AP");
+    strcpy(g_config.wifi_mode, "STA");
     strcpy(g_config.ap_ssid, "esp32UART2udp");
     strcpy(g_config.ap_password, "");  // 空密码
     strcpy(g_config.wifi_ssid, "");
     strcpy(g_config.wifi_password, "");
     
     // UART1 默认配置
-    g_config.uart1_enabled = false;
-    g_config.uart1_rx_enabled = false;
+    g_config.uart1_enabled = true;
+    g_config.uart1_rx_enabled = true;
     g_config.uart1_tx_enabled = false;
-    g_config.uart1_baud_rate = 115200;
+    g_config.uart1_baud_rate = 38400;
     g_config.uart1_tx_gpio = 10;
-    g_config.uart1_rx_gpio = 11;
+    g_config.uart1_rx_gpio = 12;
     g_config.uart1_udp_send_port = 4001;
     g_config.uart1_udp_listen_port = 4002;
     
     // UART2 默认禁用
-    g_config.uart2_enabled = false;
-    g_config.uart2_rx_enabled = false;
+    g_config.uart2_enabled = true;
+    g_config.uart2_rx_enabled = true;
     g_config.uart2_tx_enabled = false;
-    g_config.uart2_baud_rate = 115200;
-    g_config.uart2_tx_gpio = 12;
+    g_config.uart2_baud_rate = 38400;
+    g_config.uart2_tx_gpio = 11;
     g_config.uart2_rx_gpio = 13;
     g_config.uart2_udp_send_port = 4003;
     g_config.uart2_udp_listen_port = 4004;
     
     // UDP 目标
-    strcpy(g_config.udp_target_ip, "192.168.1.100");
+    strcpy(g_config.udp_target_ip, "192.168.0.48");
     
     // mDNS
     strcpy(g_config.mdns_hostname, "esp32-uart2udp");
     
 
+    /*    ESP_LOG_NONE,    // 不输出任何日志
+    ESP_LOG_ERROR,   // 仅输出错误日志
+    ESP_LOG_WARN,    // 输出错误和警告日志
+    ESP_LOG_INFO,    // 输出错误、警告和信息日志
+    ESP_LOG_DEBUG,   // 输出所有日志（最详细）
+    ESP_LOG_VERBOSE  // 比 DEBUG 更详细（极少使用
+    */
+    g_config.loglevel = ESP_LOG_DEBUG;
 }
 
 // 从 NVS 加载配置
 esp_err_t config_load(void) {
     nvs_handle_t nvs;
-    config_set_default();
-    config_save();
+    //config_set_default();
+    //config_save();
     esp_err_t err = nvs_open("uart2udp", NVS_READONLY, &nvs);
     
     if (err == ESP_ERR_NVS_NOT_FOUND) {

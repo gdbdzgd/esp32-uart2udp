@@ -101,14 +101,14 @@ static const char config_page_html[] =
 
 
 "function loadConfig(){"
-"  console.log('Loading config...');"
+"  console.log('[JS] 开始加载配置...');"
 "  fetch('/api/config')"
 "  .then(r=>{"
 "    if(!r.ok)throw new Error('HTTP '+r.status);"
 "    return r.json();"
 "  })"
 "  .then(data=>{"
-"    console.log('Config loaded:', data);"
+"    console.log('[JS] 配置加载成功:', data);"
 "    for(var k in data){"
 "      var el=document.getElementById(k);"
 "      if(el){"
@@ -119,15 +119,16 @@ static const char config_page_html[] =
 "        }"
 "      }"
 "    }"
+"    console.log('[JS] 配置表单已更新');"
 "  })"
 "  .catch(err=>{"
-"    console.error('Load error:', err);"
+"    console.error('[JS] 配置加载失败:', err);"
 "    showMessage('加载配置失败: '+err.message, false);"
 "  });"
 "}"
 
 "function saveConfig(){"
-"  console.log('saveConfig() called');  "
+"  console.log('[JS] saveConfig() 被调用');  "
 "  "
 "  try{"
 "    var config={};"
@@ -138,7 +139,7 @@ static const char config_page_html[] =
 "        config[el.name]=el.value;"
 "      }"
 "    });"
-"    console.log('Sending config:', config);  "
+"    console.log('[JS] 准备发送配置:', config);  "
 "    "
 "    fetch('/api/config',{"
 "      method:'POST',"
@@ -150,50 +151,82 @@ static const char config_page_html[] =
 "      return r.json();"
 "    })"
 "    .then(data=>{"
-"      console.log('Save response:', data);  "
+"      console.log('[JS] 配置保存响应:', data);  "
 "      showMessage(data.success?'配置已保存，重启后生效':'保存失败: '+(data.error||'未知错误'), data.success);"
 "    })"
 "    .catch(err=>{"
-"      console.error('Save error:', err);  "
+"      console.error('[JS] 配置保存错误:', err);  "
 "      showMessage('网络错误: '+err.message, false);"
 "    });"
 "  }catch(error){"
-"    console.error('JavaScript error:', error);"
+"    console.error('[JS] JavaScript 执行错误:', error);"
 "    showMessage('JavaScript 错误: '+error.message, false);"
 "  }"
 "}"
 
 "function rebootDevice(){"
-"  console.log('rebootDevice() called');  "
+"  console.log('[JS] rebootDevice() 被调用');  "
 "  "
-"  if(!confirm('确定要重启设备以应用新配置吗？'))return;"
+"  if(!confirm('确定要重启设备以应用新配置吗？')){"
+"    console.log('[JS] 用户取消重启');"
+"    return;"
+"  }"
 "  "
+"  console.log('[JS] 先保存配置...');"
 "  saveConfig();"
 "  "
 "  setTimeout(()=>{"
-"    console.log('Sending reboot command...');  "
+"    console.log('[JS] 发送重启命令...');  "
 "    fetch('/api/reboot',{method:'POST'})"
 "    .then(()=>{"
 "      showMessage('设备正在重启，请稍候...',true);"
+"      console.log('[JS] 重启命令已发送，5秒后刷新页面');"
 "      setTimeout(()=>location.reload(),5000);"
 "    })"
 "    .catch(err=>{"
-"      console.error('Reboot error:', err);"
+"      console.error('[JS] 重启失败:', err);"
 "      showMessage('重启失败: '+err.message, false);"
 "    });"
 "  },500);"
 "}"
 
 "window.onload=function(){"
-"  console.log('Page loaded, initializing...');"
+"  console.log('[JS] 页面加载完成，开始初始化...');"
 "  loadConfig();"
 "}"
 
 "</script>"
 "</body></html>";
 
+// 打印配置内容（调试用）
+static void print_config_for_debug(void) {
+    config_load();
+    ESP_LOGI(TAG, "========== 当前配置内容 ==========");
+    ESP_LOGI(TAG, "WiFi Mode: %s", g_config.wifi_mode);
+    ESP_LOGI(TAG, "WiFi SSID: %s", g_config.wifi_ssid);
+    ESP_LOGI(TAG, "AP SSID: %s", g_config.ap_ssid);
+    ESP_LOGI(TAG, "UART1 Enabled: %d, RX: %d, TX: %d", 
+             g_config.uart1_enabled, g_config.uart1_rx_enabled, g_config.uart1_tx_enabled);
+    ESP_LOGI(TAG, "UART1 Baud: %d, TX_GPIO: %d, RX_GPIO: %d",
+             g_config.uart1_baud_rate, g_config.uart1_tx_gpio, g_config.uart1_rx_gpio);
+    ESP_LOGI(TAG, "UART1 UDP Send: %d, Listen: %d",
+             g_config.uart1_udp_send_port, g_config.uart1_udp_listen_port);
+    ESP_LOGI(TAG, "UART2 Enabled: %d, RX: %d, TX: %d",
+             g_config.uart2_enabled, g_config.uart2_rx_enabled, g_config.uart2_tx_enabled);
+    ESP_LOGI(TAG, "UART2 Baud: %d, TX_GPIO: %d, RX_GPIO: %d",
+             g_config.uart2_baud_rate, g_config.uart2_tx_gpio, g_config.uart2_rx_gpio);
+    ESP_LOGI(TAG, "UART2 UDP Send: %d, Listen: %d",
+             g_config.uart2_udp_send_port, g_config.uart2_udp_listen_port);
+    ESP_LOGI(TAG, "UDP Target IP: %s", g_config.udp_target_ip);
+    ESP_LOGI(TAG, "mDNS Hostname: %s", g_config.mdns_hostname);
+    ESP_LOGI(TAG, "==================================");
+}
+
 // GET /api/config - 获取配置
 static esp_err_t api_get_config_handler(httpd_req_t *req) {
+    ESP_LOGI(TAG, "收到 GET /api/config 请求，客户端: %s", 
+             "connected");
+    
     cJSON *root = cJSON_CreateObject();
     
     // WiFi 配置
@@ -227,67 +260,187 @@ static esp_err_t api_get_config_handler(httpd_req_t *req) {
     cJSON_AddStringToObject(root, "udp_target_ip", g_config.udp_target_ip);
     cJSON_AddStringToObject(root, "mdns_hostname", g_config.mdns_hostname);
     
-    
     char *json_str = cJSON_Print(root);
+    ESP_LOGI(TAG, "发送配置数据: %s", json_str);
+    
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Content-Type", "application/json; charset=utf-8");
     httpd_resp_send(req, json_str, strlen(json_str));
     
     free(json_str);
     cJSON_Delete(root);
+    
+    ESP_LOGI(TAG, "配置数据发送完成");
     return ESP_OK;
 }
+// In web_server.c, replace the entire api_post_config_handler function:
 
-// POST /api/config - 保存配置
 static esp_err_t api_post_config_handler(httpd_req_t *req) {
-    char buf[2048];
-    int ret = httpd_req_recv(req, buf, MIN(req->content_len, sizeof(buf)-1));
+    ESP_LOGI(TAG, "收到 POST /api/config 请求，内容长度: %d 字节", req->content_len);
+    
+    // 如果content_len太大，拒绝请求
+    if (req->content_len > 8192) {
+        ESP_LOGE(TAG, "请求内容过大: %d 字节", req->content_len);
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "请求内容过大");
+        return ESP_FAIL;
+    }
+    
+    // 动态分配缓冲区
+    char *buf = malloc(req->content_len + 1);
+    if (!buf) {
+        ESP_LOGE(TAG, "内存分配失败");
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "内存不足");
+        return ESP_FAIL;
+    }
+    
+    int ret = httpd_req_recv(req, buf, req->content_len);
     if(ret < 0) {
+        ESP_LOGE(TAG, "接收数据失败，错误码: %d", ret);
+        free(buf);
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "接收数据失败");
         return ESP_FAIL;
     }
     buf[ret] = '\0';
     
+    ESP_LOGI(TAG, "接收到的原始数据: %s", buf);
+    
     cJSON *root = cJSON_Parse(buf);
+    free(buf); // 立即释放缓冲区
+    
     if(!root) {
-        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "无效的 JSON");
+        ESP_LOGE(TAG, "JSON 解析失败，数据格式错误");
+        const char *error_ptr = cJSON_GetErrorPtr();
+        if (error_ptr) {
+            ESP_LOGE(TAG, "JSON错误位置: %s", error_ptr);
+        }
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "无效的 JSON 格式");
         return ESP_FAIL;
     }
     
-    // 解析并更新配置
-    // WiFi
-    strcpy(g_config.wifi_mode, cJSON_GetObjectItem(root, "wifi_mode")->valuestring);
-    strcpy(g_config.wifi_ssid, cJSON_GetObjectItem(root, "wifi_ssid")->valuestring);
-    strcpy(g_config.wifi_password, cJSON_GetObjectItem(root, "wifi_password")->valuestring);
-    strcpy(g_config.ap_ssid, cJSON_GetObjectItem(root, "ap_ssid")->valuestring);
-    strcpy(g_config.ap_password, cJSON_GetObjectItem(root, "ap_password")->valuestring);
+    ESP_LOGI(TAG, "开始解析并更新配置...");
     
-    // UART1
-    g_config.uart1_enabled = cJSON_GetObjectItem(root, "uart1_enabled")->valueint;
-    g_config.uart1_rx_enabled = cJSON_GetObjectItem(root, "uart1_rx_enabled")->valueint;
-    g_config.uart1_tx_enabled = cJSON_GetObjectItem(root, "uart1_tx_enabled")->valueint;
-    g_config.uart1_baud_rate = cJSON_GetObjectItem(root, "uart1_baud_rate")->valueint;
-    g_config.uart1_tx_gpio = cJSON_GetObjectItem(root, "uart1_tx_gpio")->valueint;
-    g_config.uart1_rx_gpio = cJSON_GetObjectItem(root, "uart1_rx_gpio")->valueint;
-    g_config.uart1_udp_send_port = cJSON_GetObjectItem(root, "uart1_udp_send_port")->valueint;
-    g_config.uart1_udp_listen_port = cJSON_GetObjectItem(root, "uart1_udp_listen_port")->valueint;
+    // 使用临时变量存储配置，防止部分更新导致的不一致
+    system_config_t temp_config = g_config;
+    memcpy(&temp_config, &g_config, sizeof(system_config_t));  // ✅ 安全明确
+
     
-    // UART2
-    g_config.uart2_enabled = cJSON_GetObjectItem(root, "uart2_enabled")->valueint;
-    // ... 类似解析
+    // 解析并更新配置 - 添加字段存在性检查
+    // WiFi配置
+    cJSON *item = cJSON_GetObjectItem(root, "wifi_mode");
+    if (item && cJSON_IsString(item)) {
+        strncpy(temp_config.wifi_mode, item->valuestring, sizeof(temp_config.wifi_mode)-1);
+    }
     
-    strcpy(g_config.udp_target_ip, cJSON_GetObjectItem(root, "udp_target_ip")->valuestring);
-    strcpy(g_config.mdns_hostname, cJSON_GetObjectItem(root, "mdns_hostname")->valuestring);
+    item = cJSON_GetObjectItem(root, "wifi_ssid");
+    if (item && cJSON_IsString(item)) {
+        strncpy(temp_config.wifi_ssid, item->valuestring, sizeof(temp_config.wifi_ssid)-1);
+    }
     
+    item = cJSON_GetObjectItem(root, "wifi_password");
+    if (item && cJSON_IsString(item)) {
+        strncpy(temp_config.wifi_password, item->valuestring, sizeof(temp_config.wifi_password)-1);
+    }
     
-    // 保存到 NVS
-    esp_err_t err = config_save();
+    item = cJSON_GetObjectItem(root, "ap_ssid");
+    if (item && cJSON_IsString(item)) {
+        strncpy(temp_config.ap_ssid, item->valuestring, sizeof(temp_config.ap_ssid)-1);
+    }
+    
+    item = cJSON_GetObjectItem(root, "ap_password");
+    if (item && cJSON_IsString(item)) {
+        strncpy(temp_config.ap_password, item->valuestring, sizeof(temp_config.ap_password)-1);
+    }
+    
+    // UART1配置
+    item = cJSON_GetObjectItem(root, "uart1_enabled");
+    if (item) temp_config.uart1_enabled = cJSON_IsTrue(item);
+    
+    item = cJSON_GetObjectItem(root, "uart1_rx_enabled");
+    if (item) temp_config.uart1_rx_enabled = cJSON_IsTrue(item);
+    
+    item = cJSON_GetObjectItem(root, "uart1_tx_enabled");
+    if (item) temp_config.uart1_tx_enabled = cJSON_IsTrue(item);
+    
+    item = cJSON_GetObjectItem(root, "uart1_baud_rate");
+    if (item && cJSON_IsNumber(item)) temp_config.uart1_baud_rate = item->valueint;
+    
+    item = cJSON_GetObjectItem(root, "uart1_tx_gpio");
+    if (item && cJSON_IsNumber(item)) temp_config.uart1_tx_gpio = item->valueint;
+    
+    item = cJSON_GetObjectItem(root, "uart1_rx_gpio");
+    if (item && cJSON_IsNumber(item)) temp_config.uart1_rx_gpio = item->valueint;
+    
+    item = cJSON_GetObjectItem(root, "uart1_udp_send_port");
+    if (item && cJSON_IsNumber(item)) temp_config.uart1_udp_send_port = item->valueint;
+    
+    item = cJSON_GetObjectItem(root, "uart1_udp_listen_port");
+    if (item && cJSON_IsNumber(item)) temp_config.uart1_udp_listen_port = item->valueint;
+    
+    // UART2配置
+    item = cJSON_GetObjectItem(root, "uart2_enabled");
+    if (item) temp_config.uart2_enabled = cJSON_IsTrue(item);
+    
+    item = cJSON_GetObjectItem(root, "uart2_rx_enabled");
+    if (item) temp_config.uart2_rx_enabled = cJSON_IsTrue(item);
+    
+    item = cJSON_GetObjectItem(root, "uart2_tx_enabled");
+    if (item) temp_config.uart2_tx_enabled = cJSON_IsTrue(item);
+    
+    item = cJSON_GetObjectItem(root, "uart2_baud_rate");
+    if (item && cJSON_IsNumber(item)) temp_config.uart2_baud_rate = item->valueint;
+    
+    item = cJSON_GetObjectItem(root, "uart2_tx_gpio");
+    if (item && cJSON_IsNumber(item)) temp_config.uart2_tx_gpio = item->valueint;
+    
+    item = cJSON_GetObjectItem(root, "uart2_rx_gpio");
+    if (item && cJSON_IsNumber(item)) temp_config.uart2_rx_gpio = item->valueint;
+    
+    item = cJSON_GetObjectItem(root, "uart2_udp_send_port");
+    if (item && cJSON_IsNumber(item)) temp_config.uart2_udp_send_port = item->valueint;
+    
+    item = cJSON_GetObjectItem(root, "uart2_udp_listen_port");
+    if (item && cJSON_IsNumber(item)) temp_config.uart2_udp_listen_port = item->valueint;
+    
+    // 其他配置
+    item = cJSON_GetObjectItem(root, "udp_target_ip");
+    if (item && cJSON_IsString(item)) {
+        strncpy(temp_config.udp_target_ip, item->valuestring, sizeof(temp_config.udp_target_ip)-1);
+    }
+    
+    item = cJSON_GetObjectItem(root, "mdns_hostname");
+    if (item && cJSON_IsString(item)) {
+        strncpy(temp_config.mdns_hostname, item->valuestring, sizeof(temp_config.mdns_hostname)-1);
+    }
     
     cJSON_Delete(root);
     
+    // 验证配置的有效性
+    if (strlen(temp_config.wifi_mode) == 0 || 
+        (strcmp(temp_config.wifi_mode, "AP") != 0 && strcmp(temp_config.wifi_mode, "STA") != 0)) {
+        ESP_LOGE(TAG, "无效的WiFi模式: %s", temp_config.wifi_mode);
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "无效的WiFi模式");
+        return ESP_FAIL;
+    }
+    
+    // 所有验证通过后，更新全局配置
+    //g_config = temp_config;
+    memcpy(&g_config, &temp_config,  sizeof(system_config_t));  // ✅ 安全明确
+    
+    ESP_LOGI(TAG, "配置解析完成，准备保存到NVS...");
+    
+    // 保存到 NVS
+    ESP_LOGI(TAG, "正在保存配置到 NVS...");
+    esp_err_t err = config_save();
+    
     cJSON *response = cJSON_CreateObject();
     cJSON_AddBoolToObject(response, "success", err == ESP_OK);
-    if(err != ESP_OK) {
+    
+    if(err == ESP_OK) {
+        ESP_LOGI(TAG, "配置已成功保存到 NVS");
+        print_config_for_debug();
+        cJSON_AddStringToObject(response, "message", "配置已保存，重启后生效");
+    } else {
+        ESP_LOGE(TAG, "NVS 保存失败: %s", esp_err_to_name(err));
         cJSON_AddStringToObject(response, "error", esp_err_to_name(err));
     }
     
@@ -297,37 +450,55 @@ static esp_err_t api_post_config_handler(httpd_req_t *req) {
     
     free(resp_str);
     cJSON_Delete(response);
+    
+    ESP_LOGI(TAG, "配置保存请求处理完成");
     return ESP_OK;
 }
 
 // POST /api/reboot - 重启设备
 static esp_err_t api_reboot_handler(httpd_req_t *req) {
+    ESP_LOGI(TAG, "收到重启请求，2秒后重启设备");
+    
     httpd_resp_send(req, "{\"success\":true}", 16);
-    ESP_LOGI(TAG, "Rebooting in 2 seconds...");
+    ESP_LOGI(TAG, "重启响应已发送，准备重启...");
+    
     vTaskDelay(pdMS_TO_TICKS(2000));
+    ESP_LOGI(TAG, "正在重启设备！");
     esp_restart();
+    
     return ESP_OK;
 }
 
 // GET / - 返回配置页面
 static esp_err_t index_handler(httpd_req_t *req) {
+    ESP_LOGI(TAG, "收到首页请求，发送配置页面 (客户端: %s)", "connected");
+    
     httpd_resp_set_type(req, "text/html");
     httpd_resp_set_hdr(req, "Content-Type", "text/html; charset=utf-8");
     httpd_resp_send(req, config_page_html, strlen(config_page_html));
+    
+    ESP_LOGI(TAG, "配置页面发送完成，大小: %d 字节", strlen(config_page_html));
     return ESP_OK;
 }
 
 // 启动 Web 服务器
 esp_err_t web_server_start(void) {
+    ESP_LOGI(TAG, "启动 Web 服务器...");
+    
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.uri_match_fn = httpd_uri_match_wildcard;
     config.stack_size = 8192;
     config.task_priority = 5;
     
+    ESP_LOGI(TAG, "服务器配置 - 端口: %d, 堆栈: %d, 优先级: %d", 
+             config.server_port, config.stack_size, config.task_priority);
+    
     if(httpd_start(&server, &config) != ESP_OK) {
-        ESP_LOGE(TAG, "HTTP Server start failed");
+        ESP_LOGE(TAG, "Web 服务器启动失败！");
         return ESP_FAIL;
     }
+    
+    ESP_LOGI(TAG, "Web 服务器启动成功，注册 URI 处理器...");
     
     // 注册 URI 处理器
     httpd_uri_t index_uri = {
@@ -337,6 +508,7 @@ esp_err_t web_server_start(void) {
         .user_ctx = NULL
     };
     httpd_register_uri_handler(server, &index_uri);
+    ESP_LOGI(TAG, "注册处理器: GET /");
     
     httpd_uri_t config_get_uri = {
         .uri = "/api/config",
@@ -345,6 +517,7 @@ esp_err_t web_server_start(void) {
         .user_ctx = NULL
     };
     httpd_register_uri_handler(server, &config_get_uri);
+    ESP_LOGI(TAG, "注册处理器: GET /api/config");
     
     httpd_uri_t config_post_uri = {
         .uri = "/api/config",
@@ -353,6 +526,7 @@ esp_err_t web_server_start(void) {
         .user_ctx = NULL
     };
     httpd_register_uri_handler(server, &config_post_uri);
+    ESP_LOGI(TAG, "注册处理器: POST /api/config");
     
     httpd_uri_t reboot_uri = {
         .uri = "/api/reboot",
@@ -361,7 +535,8 @@ esp_err_t web_server_start(void) {
         .user_ctx = NULL
     };
     httpd_register_uri_handler(server, &reboot_uri);
+    ESP_LOGI(TAG, "注册处理器: POST /api/reboot");
     
-    ESP_LOGI(TAG, "Web server started on port %d", config.server_port);
+    ESP_LOGI(TAG, "Web 服务器已完全启动，监听端口: %d", config.server_port);
     return ESP_OK;
 }

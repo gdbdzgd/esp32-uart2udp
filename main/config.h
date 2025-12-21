@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include "esp_err.h"  // 添加这行！
 #include <stdint.h>
+#include "esp_log.h"
 
 // 配置结构体，与 Web 表单对应
 typedef struct {
@@ -40,6 +41,7 @@ typedef struct {
     // mDNS
     char mdns_hostname[32];
     
+    esp_log_level_t loglevel;
     
 } system_config_t;
 
